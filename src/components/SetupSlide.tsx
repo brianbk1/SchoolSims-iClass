@@ -196,8 +196,8 @@ export default function SetupSlide({ lang, ethnicity, onLangChange, onEthnicityC
   return (
     <div className="main-card slide-enter" style={{ maxWidth: 1020, width: '100%', padding: 60 }}>
       <div style={{ textAlign: 'center', marginBottom: 36 }}>
-        <span className="step-badge" style={{ marginBottom: 16, display: 'inline-block' }}>● {u.setup_badge ?? 'Interactive Simulation'}</span>
-        <h1 id="setup-title" style={{ fontSize: 42, fontWeight: 700, color: 'var(--text-1)', margin: '0 0 12px', letterSpacing: '-0.5px' }}>{u.sim_title}</h1>
+        <span className="step-badge" style={{ marginBottom: 16, display: 'inline-block' }}>● {u.sim_title}</span>
+        <h1 id="setup-title" style={{ fontSize: 42, fontWeight: 700, color: 'var(--text-1)', margin: '0 0 12px', letterSpacing: '-0.5px' }}>SchoolSims 360</h1>
         <p id="setup-subtitle" style={{ fontSize: 16, color: 'var(--text-3)', lineHeight: 1.6, margin: 0 }}>{u.setup_subtitle}</p>
       </div>
 

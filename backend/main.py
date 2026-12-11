@@ -239,7 +239,19 @@ def get_options(lang: str = Query("en"), sim: str = Query(sims.BUILTIN_ID),
                 or (SCENARIO[display_lang]["ui"].get("language_labels", {}).get(code) if display_lang in SCENARIO else None)
                 or code)
 
+    # AI-built sims: pre-select the look that already has the most ready video clips for this
+    # language, so learners see video by default instead of the portrait fallback.
+    ready: dict[str, dict[str, int]] = {}
+    for key, v in (rec.get("videos") or {}).items() if not rec.get("builtin") else []:
+        _nid, pid, c = key.split("|", 2)
+        if v.get("status") == "ready" and pid in PERSONAS:
+            ready.setdefault(c, {}).setdefault(pid, 0)
+            ready[c][pid] += 1
+
     def suggested(code: str) -> str | None:
+        for c in lang_chain(code):
+            if ready.get(c):
+                return max(ready[c], key=ready[c].get)
         for c in dict.fromkeys([code, code.split("-")[0]]):
             for pid, p in PERSONAS.items():
                 if c in p.get("suggested_for_langs", []) and combo_ok(pid, code, needs_video):
