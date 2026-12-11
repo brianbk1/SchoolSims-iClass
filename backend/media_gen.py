@@ -194,8 +194,30 @@ class HeyGen:
         return aid
 
     def voices(self) -> list[dict]:
-        d = self._json(self.c.get(f"{HEYGEN}/v2/voices", headers=self.h))
-        return d.get("voices", d) if isinstance(d, dict) else d
+        """Every voice the account can use. HeyGen retired GET /v2/voices; GET /v3/voices is
+        paginated (data + has_more + next_token)."""
+        out: list[dict] = []
+        token = None
+        for _ in range(60):  # safety cap on pages
+            params = {"limit": 100}
+            if token:
+                params["token"] = token
+            r = self.c.get(f"{HEYGEN}/v3/voices", headers=self.h, params=params)
+            try:
+                body = r.json()
+            except ValueError:
+                body = {"raw": r.text[:300]}
+            if r.status_code >= 400 or (isinstance(body, dict) and body.get("error")):
+                msg = body.get("error") if isinstance(body, dict) else body
+                raise RuntimeError(f"HeyGen {r.status_code}: {str(msg)[:300]}")
+            data = body.get("data", []) if isinstance(body, dict) else body
+            if isinstance(data, dict):  # tolerate {"data": {"voices": [...], ...}}
+                body, data = {**body, **data}, data.get("voices") or data.get("items") or []
+            out.extend(v for v in data if isinstance(v, dict) and v.get("voice_id"))
+            token = body.get("next_token") if isinstance(body, dict) else None
+            if not (isinstance(body, dict) and body.get("has_more") and token):
+                break
+        return out
 
     def generate(self, payload: dict) -> str:
         return self._json(self.c.post(f"{HEYGEN}/v3/videos", headers=self.h, json=payload))["video_id"]
