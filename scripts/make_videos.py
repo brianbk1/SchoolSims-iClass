@@ -74,8 +74,19 @@ class HeyGen:
         return self._json(self.c.get(f"{API}/v2/user/remaining_quota", headers=self.h))
 
     def voices(self) -> list[dict]:
-        d = self._json(self.c.get(f"{API}/v2/voices", headers=self.h))
-        return d.get("voices", d) if isinstance(d, dict) else d
+        """GET /v3/voices (v2 is retired), following next_token across pages."""
+        out, token = [], None
+        for _ in range(60):
+            params = {"limit": 100, **({"token": token} if token else {})}
+            r = self.c.get(f"{API}/v3/voices", headers=self.h, params=params)
+            body = r.json()
+            if r.status_code >= 400:
+                raise RuntimeError(f"HeyGen GET /v3/voices -> {r.status_code}: {json.dumps(body)[:400]}")
+            out.extend(body.get("data") or [])
+            token = body.get("next_token")
+            if not (body.get("has_more") and token):
+                break
+        return out
 
     def upload_asset(self, path: Path) -> str:
         """POST /v3/assets (multipart, field 'file') -> asset id."""

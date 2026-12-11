@@ -41,12 +41,18 @@ def heygen_handler(req: httpx.Request) -> httpx.Response:
     if p == "/v3/assets":
         calls["upload"] += 1
         return httpx.Response(200, json={"data": {"asset_id": f"asset{calls['upload']}"}})
-    if p == "/v2/voices":
-        return httpx.Response(200, json={"data": {"voices": [
-            {"voice_id": "v-en", "name": "Ben", "language": "English", "gender": "male", "accent": "American"},
-            {"voice_id": "v-es-mx", "name": "Diego", "language": "Spanish", "gender": "male", "accent": "Mexican"},
+    if p == "/v3/voices":
+        # Two pages, like HeyGen's cursor pagination.
+        if req.url.params.get("token") != "p2":
+            return httpx.Response(200, json={"data": [
+                {"voice_id": "v-en", "name": "Ben", "language": "English", "gender": "male", "accent": "American"},
+                {"voice_id": "v-es-mx", "name": "Diego", "language": "Spanish", "gender": "male", "accent": "Mexican"},
+            ], "has_more": True, "next_token": "p2"})
+        return httpx.Response(200, json={"data": [
             {"voice_id": "v-es-es", "name": "Pablo", "language": "Spanish", "gender": "male", "accent": "Spain"},
-        ]}})
+        ], "has_more": False, "next_token": None})
+    if p == "/v2/voices":
+        return httpx.Response(410, json={"error": {"code": "endpoint_retired"}})
     if p == "/v3/videos" and req.method == "POST":
         body = json.loads(req.content)
         calls["generate"].append(body)
